@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cable Tray Labels</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+      </div>
+      <div>
+        <h1>Cable tray labels</h1>
+        <p id="project-name" class="subtitle">No drawing loaded</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="save-state" class="save-state" hidden></span>
+      <a id="export" class="btn primary" href="#" hidden download>Export labels</a>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <main class="page">
+    <details class="setup-box" id="setup" open>
+      <summary>Setup: drawing and machine list</summary>
+      <div class="setup">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h2>Drawing</h2>
+          <p id="drawing-status" class="step-status">Not loaded yet</p>
+          <div class="step-actions">
+            <label class="btn">Choose DXF&hellip;
+              <input type="file" id="drawing-file" accept=".dxf" hidden>
+            </label>
+            <button type="button" class="btn ghost" id="sample-drawing">Use sample</button>
+          </div>
+          <label class="field">Tray layer
+            <input type="text" id="layer" value="CABLE_TRAY">
+          </label>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h2>Machines</h2>
+          <p id="machine-status" class="step-status">Not loaded yet</p>
+          <div class="step-actions">
+            <label class="btn">Choose Excel&hellip;
+              <input type="file" id="machine-file" accept=".xlsx" hidden>
+            </label>
+            <button type="button" class="btn ghost" id="sample-machines">Use sample</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h2>Label the track</h2>
+          <p class="step-status">Pick a machine on the left, then click the dots at the ends of the track. Click a dot again to remove that machine.</p>
+        </div>
+      </div>
+      </div>
+    </details>
+
+    <section id="stats" class="stats" aria-label="Drawing summary" hidden></section>
+
+    <div class="grid">
+      <aside class="card machines" aria-labelledby="machines-title">
+        <div class="card-head">
+          <h2 id="machines-title">Machines</h2>
+          <span id="machine-count" class="pill">0</span>
+        </div>
+        <div id="active-banner" class="active-banner" hidden>
+          <span id="active-text"></span>
+          <button type="button" class="link" id="stop-active">Stop</button>
+        </div>
+        <ul id="machine-list" class="machine-list"></ul>
+        <p id="machine-empty" class="empty">Load a machine list to see names here.</p>
+      </aside>
+
+      <section class="card track" aria-labelledby="track-title">
+        <div class="card-head">
+          <h2 id="track-title">Track</h2>
+          <ul class="legend">
+            <li><i class="lg lg-start"></i>Start</li>
+            <li><i class="lg lg-dead"></i>Dead end</li>
+            <li><i class="lg lg-branch"></i>Branch end</li>
+            <li><i class="lg lg-corner">L</i>Corner</li>
+            <li><i class="lg lg-tee">T</i>Junction</li>
+          </ul>
+        </div>
+        <div class="canvas">
+          <p id="drawing-empty" class="empty big">Load a drawing to begin.</p>
+          <svg id="schematic" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"
+               role="img" aria-label="Cable tray schematic" hidden></svg>
+        </div>
+      </section>
+
+      <aside class="card details" aria-labelledby="details-title">
+        <div class="card-head">
+          <h2 id="details-title">Branch ends</h2>
+        </div>
+        <p id="details-empty" class="empty">Click a dot or a section of track.</p>
+        <div id="details-body" hidden></div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
