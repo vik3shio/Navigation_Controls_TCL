@@ -1,0 +1,15 @@
+# Python bytecode caches
+__pycache__/
+*.pyc
+
+# Personal academic / training records - kept out of the repository
+Docs/Grades - *.pdf
+Docs/Quiz Submissions - *.pdf
+Docs/Homepage - *.pdf
+Docs/ME481 F26 Teamwork Assessment.pdf
+
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
