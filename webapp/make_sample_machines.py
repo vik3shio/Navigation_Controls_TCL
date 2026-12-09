@@ -1,13 +1,13 @@
 """Make a made-up machine list (Excel) for testing. No real plant data.
 
-Run from the project folder:   python make_sample_machines.py
-It writes samples/sample_machines.xlsx. The names match the tags in the sketch.
+Run from the webapp folder:   python make_sample_machines.py
+It writes test_data/excel/sample_machines.xlsx. The names match the tags in the sketch.
 """
 from pathlib import Path
 
 from openpyxl import Workbook
 
-OUT = Path(__file__).resolve().parent / "samples" / "sample_machines.xlsx"
+OUT = Path(__file__).resolve().parents[1] / "test_data" / "excel" / "sample_machines.xlsx"
 
 MACHINES = ["P101", "P102", "P103", "P104", "W101", "W102", "RC101", "RC102"]
 

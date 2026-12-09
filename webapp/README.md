@@ -1,6 +1,6 @@
 # Pi web app: cable tray labels
 
-This is the code for the web app that runs on the Raspberry Pi. Run the commands below from this `webapp/` folder. The reference layout and other example inputs are in [`../test_data/`](../test_data/); the sample files used by the "Use sample" buttons are in `samples/`.
+This is the code for the web app that runs on the Raspberry Pi. Run the commands below from this `webapp/` folder. The reference layout and other example inputs are in [`../test_data/`](../test_data/), including the files used by the "Use sample" buttons.
 
 Cable tray labelling web app. Load a DXF drawing of the tray, see a simple schematic
 with turn markers, load the machine list from Excel, then label the ends of the branches
@@ -61,7 +61,7 @@ Press Escape to stop picking a machine.
 - `projects.py`: saved projects and the export file.
 - `app.py`: the web server and its API.
 - `templates/index.html`, `static/app.js`, `static/style.css`: the page.
-- `make_sample_dxf.py`, `make_sample_machines.py`: make the sample files in `samples/`.
+- `make_sample_dxf.py`, `make_sample_machines.py`: make the sample files in `../test_data/` (`dxf/` and `excel/`).
 - `data/projects/`: saved projects (one folder per drawing; not in Git).
 
 ## Notes

@@ -21,8 +21,8 @@ from tray_schematic import read_tray_lines, schematic_from_lines
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECTS_DIR = BASE_DIR / "data" / "projects"
-SAMPLE_DXF = BASE_DIR / "samples" / "sample_tray.dxf"
-SAMPLE_XLSX = BASE_DIR / "samples" / "sample_machines.xlsx"
+SAMPLE_DXF = BASE_DIR.parent / "test_data" / "dxf" / "sample_tray.dxf"
+SAMPLE_XLSX = BASE_DIR.parent / "test_data" / "excel" / "sample_machines.xlsx"
 
 _ID_PATTERN = re.compile(r"[0-9a-f]{12}")
 

@@ -1,14 +1,14 @@
 """Make a made-up cable tray layout (no real plant data), shaped like the hand sketch.
 
 Run from the project folder:   python make_sample_dxf.py
-It writes samples/sample_tray.dxf. Units are mm.
+It writes test_data/dxf/sample_tray.dxf. Units are mm.
 """
 from pathlib import Path
 
 import ezdxf
 from ezdxf import units
 
-OUT = Path(__file__).resolve().parent / "samples" / "sample_tray.dxf"
+OUT = Path(__file__).resolve().parents[1] / "test_data" / "dxf" / "sample_tray.dxf"
 SCALE = 50      # mm per sketch pixel
 SKETCH_H = 740  # sketch height in pixels; used to flip y so the layout reads the same way up
 
