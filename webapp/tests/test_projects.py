@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 import projects
@@ -53,6 +55,20 @@ def test_a_track_section_cannot_be_labelled():
     fake = section["key"] + ">" + "0.0,0.0"
     with pytest.raises(ValueError):
         projects.update(pid, {"labels": {fake: ["Press 1"]}})
+
+
+def test_labels_on_a_junction_are_removed_on_load_with_a_notice():
+    state = open_sample()
+    pid = state["id"]
+    projects.set_machines(pid, MACHINES, "machines.xlsx")
+    # A label saved by an older version on a junction end, which can no longer hold machines.
+    data_file = projects.PROJECTS_DIR / pid / "project.json"
+    data = json.loads(data_file.read_text(encoding="utf-8"))
+    data["labels"]["0,0|1,1>0,0"] = ["Press 1"]
+    data_file.write_text(json.dumps(data), encoding="utf-8")
+    again = projects.load_state(pid)
+    assert again["labels"] == {}
+    assert "can no longer hold machines" in again["notice"]
 
 
 def test_moving_the_start_keeps_labels():

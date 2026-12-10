@@ -30,16 +30,14 @@
     activeBanner: $("active-banner"),
     activeText: $("active-text"),
     stopActive: $("stop-active"),
+    moveStart: $("move-start"),
     svg: $("schematic"),
     drawingEmpty: $("drawing-empty"),
-    detailsTitle: $("details-title"),
-    detailsEmpty: $("details-empty"),
-    detailsBody: $("details-body"),
   };
 
-  let project = null;   // the saved project as the server last sent it, plus local label changes
-  let active = null;    // machine picked in the list; clicks on dots add or remove it
-  let selected = null;  // { branch: id, spot: key or null } shown in the details panel
+  let project = null;    // the saved project as the server last sent it, plus local label changes
+  let active = null;     // machine picked in the list; clicks on dots add or remove it
+  let moveStart = false; // the next click on a dead end makes it the start point
   let noticeTimer = null;
   let saveQueue = Promise.resolve();
 
@@ -76,10 +74,6 @@
 
   function labelsOf(key) {
     return (project && project.labels[key]) || [];
-  }
-
-  function branchById(id) {
-    return project ? project.schematic.branches.find((b) => b.id === id) : undefined;
   }
 
   function allSpots() {
@@ -209,7 +203,6 @@
 
   function showProject(data) {
     project = data;
-    if (selected && !branchById(selected.branch)) selected = null;
     if (active && !project.machines.includes(active)) active = null;
     // Fold the setup away once both files are in, so the track is on screen.
     els.setup.open = !project.machine_file;
@@ -221,7 +214,7 @@
   function clearProject() {
     project = null;
     active = null;
-    selected = null;
+    moveStart = false;
     setSaveState("");
     history.replaceState(null, "", location.pathname);
     renderAll();
@@ -276,6 +269,7 @@
   }
 
   function useAsStart(spot) {
+    moveStart = false;
     // The server also removes labels from the new start end; do the same here straight away.
     const removed = labelsOf(spot.key).length;
     delete project.labels[spot.key];
@@ -289,29 +283,37 @@
     renderAll();
   }
 
+  // Escape, or the Stop and Cancel buttons, leave whichever mode is on.
   function stopActive() {
-    if (!active) return;
+    if (!active && !moveStart) return;
+    if (moveStart) notify("");
     active = null;
+    moveStart = false;
     renderAll();
   }
 
-  function onDotClick(branch, spot) {
-    if (active) {
-      toggleMachine(spot.key, active);
-      return;
+  function toggleMoveStart() {
+    if (!project) return;
+    moveStart = !moveStart;
+    if (moveStart) {
+      active = null; // one job at a time
+      notify("Click a dead end to make it the start point. Press Escape to cancel.");
+    } else {
+      notify("");
     }
-    selected = { branch: branch.id, spot: spot.key };
-    renderDrawing();
-    renderDetails();
+    renderAll();
   }
 
-  function onTrackClick(branch) {
-    if (active) {
-      notify(`Click a dot at the end of a branch to add or remove ${active}. The track itself cannot be labelled.`, "info");
+  function onDotClick(spot) {
+    if (moveStart) {
+      useAsStart(spot);
+      return;
     }
-    selected = { branch: branch.id, spot: null };
-    renderDrawing();
-    renderDetails();
+    if (!active) {
+      notify("Pick a machine on the left first, then click a dot.", "info");
+      return;
+    }
+    toggleMachine(spot.key, active);
   }
 
   // ------------------------------------------------------------ rendering
@@ -327,8 +329,8 @@
       : "Not loaded yet";
     renderStats();
     renderMachines();
+    renderMoveStart();
     renderDrawing();
-    renderDetails();
   }
 
   function renderStats() {
@@ -372,6 +374,12 @@
     els.activeText.textContent = active ? `Adding or removing ${active}` : "";
   }
 
+  function renderMoveStart() {
+    els.moveStart.hidden = !project;
+    els.moveStart.textContent = moveStart ? "Cancel" : "Move START";
+    els.moveStart.setAttribute("aria-pressed", String(moveStart));
+  }
+
   function badge(parent, cx, cy, r, text, kind, u) {
     svgEl("circle", { cx, cy, r, class: `badge ${kind}`, "stroke-width": u * 0.22 }, parent);
     const label = svgEl("text", {
@@ -385,27 +393,21 @@
     label.textContent = text;
   }
 
-  function drawSpot(parent, branch, spot, [cx, cy], u) {
+  // A dot marks a dead end. Only dead ends can hold machines.
+  function drawSpot(parent, spot, [cx, cy], u) {
     const names = labelsOf(spot.key);
     const r = u * 1.0;
     const group = svgEl("g", {
       class: "spot",
       tabindex: "0",
       role: "button",
-      "aria-label": `${spot.type === "dead_end" ? "Dead end" : "Branch end"}. Machines: ${names.join(", ") || "none"}.`,
+      "aria-label": `Dead end. Machines: ${names.join(", ") || "none"}.`,
     }, parent);
     const title = svgEl("title", {}, group);
-    title.textContent = `${spot.type === "dead_end" ? "Dead end" : "Branch end"}: ${names.join(", ") || "no machines yet"}`;
+    title.textContent = `Dead end: ${names.join(", ") || "no machines yet"}`;
     svgEl("circle", { cx, cy, r: u * 2.2, class: "spot-hit" }, group);
-    if (selected && selected.spot === spot.key) {
-      svgEl("circle", { cx, cy, r: u * 1.8, class: "spot-halo", "stroke-width": u * 0.45 }, group);
-    }
-    const shape = { fill: names.length ? colourOf(names[0]) : "#ffffff", "stroke-width": u * 0.3 };
-    if (spot.type === "dead_end") {
-      svgEl("circle", { cx, cy, r, class: "spot-dot", ...shape }, group);
-    } else {
-      svgEl("rect", { x: cx - r, y: cy - r, width: 2 * r, height: 2 * r, rx: r * 0.3, class: "spot-dot", ...shape }, group);
-    }
+    const fill = names.length ? colourOf(names[0]) : "#ffffff";
+    svgEl("circle", { cx, cy, r, class: "spot-dot", fill, "stroke-width": u * 0.3 }, group);
     if (names.length > 1) {
       const bx = cx + r * 0.95;
       const by = cy - r * 0.95;
@@ -420,7 +422,7 @@
       }, group);
       count.textContent = String(names.length);
     }
-    const press = () => onDotClick(branch, spot);
+    const press = () => onDotClick(spot);
     group.addEventListener("click", press);
     group.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -446,16 +448,9 @@
     const u = Math.max(width, height) / 110; // one size unit: markers scale with the drawing
     svg.setAttribute("viewBox", `${b.minx - pad} ${-b.maxy - pad} ${width} ${height}`);
 
-    const halo = svgEl("g", {}, svg);
     const tracks = svgEl("g", {}, svg);
     const marks = svgEl("g", { "pointer-events": "none" }, svg);
-    const hits = svgEl("g", {}, svg);
     const dots = svgEl("g", {}, svg);
-
-    const chosen = selected ? branchById(selected.branch) : null;
-    if (chosen) {
-      svgEl("polyline", { points: pointsAttr(chosen), class: "halo", "stroke-width": u * 2.6 }, halo);
-    }
 
     for (const branch of sch.branches) {
       const colour = branchColour(branch);
@@ -476,30 +471,15 @@
         badge(marks, x, y, u * 1.1, branch.turn_out, "turn", u);
       }
     }
+
+    // Corners are marked. Junctions are not.
     for (const node of sch.nodes) {
       const [x, y] = screen(node.x, node.y);
       if (node.type === "corner" && node.turn) badge(marks, x, y, u * 1.2, node.turn, "corner", u);
-      if (node.type === "tee") badge(marks, x, y, u * 1.15, "T", "junction", u);
-      if (node.type === "cross") badge(marks, x, y, u * 1.15, "+", "junction", u);
     }
 
     for (const branch of sch.branches) {
-      const hit = svgEl("polyline", { points: pointsAttr(branch), class: "hit", "stroke-width": u * 3.2 }, hits);
-      hit.addEventListener("click", () => onTrackClick(branch));
-    }
-
-    for (const branch of sch.branches) {
-      if (!branch.labelable) continue;
-      for (const spot of branch.spots) {
-        let position;
-        if (spot.type === "dead_end") {
-          position = screen(spot.x, spot.y);
-        } else {
-          const p = along(branch.points, spot.point_index, Math.min(u * 2.6, branch.length * 0.4));
-          position = screen(p.x, p.y);
-        }
-        drawSpot(dots, branch, spot, position, u);
-      }
+      for (const spot of branch.spots) drawSpot(dots, spot, screen(spot.x, spot.y), u);
     }
 
     const [ex, ey] = screen(sch.entry.x, sch.entry.y);
@@ -513,93 +493,6 @@
       "pointer-events": "none",
     }, dots);
     startText.textContent = "START";
-  }
-
-  function endCard(spot) {
-    const names = labelsOf(spot.key);
-    const isSelected = selected && selected.spot === spot.key;
-    const card = el("div", { class: `end-card${isSelected ? " selected" : ""}` });
-    card.append(el("div", { class: "end-head" }, [
-      el("span", { class: `end-icon ${spot.type === "dead_end" ? "round" : "square"}` }),
-      el("strong", { text: spot.type === "dead_end" ? "Dead end" : "Where the branch leaves the track" }),
-    ]));
-
-    const chips = el("div", { class: "chips" }, names.map((name) => el("span", { class: "chip" }, [
-      el("span", { class: "swatch", style: `background:${colourOf(name)}` }),
-      el("span", { text: name }),
-      el("button", {
-        type: "button",
-        class: "chip-x",
-        "aria-label": `Remove ${name}`,
-        text: "×",
-        onclick: () => toggleMachine(spot.key, name),
-      }),
-    ])));
-    if (!names.length) chips.append(el("span", { class: "muted", text: "No machines yet" }));
-    card.append(chips);
-
-    const choices = project.machines.filter((name) => !names.includes(name));
-    if (choices.length) {
-      const select = el("select", { "aria-label": "Machine to add" }, [
-        el("option", { value: "", text: "Add a machine…" }),
-        ...choices.map((name) => el("option", { value: name, text: name })),
-      ]);
-      const add = el("button", {
-        type: "button",
-        class: "btn primary small",
-        text: "Add",
-        onclick: () => { if (select.value) toggleMachine(spot.key, select.value); },
-      });
-      card.append(el("div", { class: "add-row" }, [select, add]));
-    }
-
-    if (spot.type === "dead_end") {
-      card.append(el("button", {
-        type: "button",
-        class: "link",
-        text: "Make this the start point",
-        onclick: () => useAsStart(spot),
-      }));
-    }
-    return card;
-  }
-
-  function renderDetails() {
-    const branch = selected ? branchById(selected.branch) : null;
-    els.detailsBody.replaceChildren();
-    els.detailsBody.hidden = !branch;
-    els.detailsEmpty.hidden = Boolean(branch);
-    els.detailsTitle.textContent = branch && !branch.labelable ? "Track section" : "Branch ends";
-
-    if (!project) {
-      els.detailsEmpty.textContent = "Load a drawing to start.";
-      return;
-    }
-    if (!branch) {
-      els.detailsEmpty.textContent = active
-        ? `Click a dot on the track to add or remove ${active}.`
-        : "Click a dot at the end of a branch to label it. Click a section of track to see its ends.";
-      return;
-    }
-    if (!branch.labelable) {
-      els.detailsBody.append(el("p", {
-        class: "hint",
-        text: "This section cannot hold labels. Labels go on the dots at the ends of a branch.",
-      }));
-      return;
-    }
-    els.detailsBody.append(el("p", { class: "hint", text: "Each end can hold several machines." }));
-    for (const spot of branch.spots) els.detailsBody.append(endCard(spot));
-    // A dead end with no dot here is the start point, which cannot hold machines.
-    if (branch.dead_end_index !== null && !branch.spots.some((s) => s.point_index === branch.dead_end_index)) {
-      els.detailsBody.append(el("div", { class: "end-card" }, [
-        el("div", { class: "end-head" }, [
-          el("span", { class: "end-icon round" }),
-          el("strong", { text: "Start point" }),
-        ]),
-        el("p", { class: "muted", text: "The start point cannot hold machines." }),
-      ]));
-    }
   }
 
   // ------------------------------------------------------------ wiring
@@ -637,6 +530,10 @@
   });
 
   els.stopActive.addEventListener("click", stopActive);
+  els.moveStart.addEventListener("click", () => {
+    if (moveStart) stopActive();
+    else toggleMoveStart();
+  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") stopActive();
@@ -647,7 +544,9 @@
     renderAll();
     if (!id) return;
     try {
-      showProject(await api(`/api/projects/${encodeURIComponent(id)}`));
+      const state = await api(`/api/projects/${encodeURIComponent(id)}`);
+      showProject(state);
+      if (state.notice) notify(state.notice, "info");
     } catch (error) {
       notify(error.message, "error");
       clearProject();

@@ -36,22 +36,16 @@ Then open http://127.0.0.1:5000 in a browser.
 2. **Machines.** Choose an Excel file (.xlsx), or use the sample. The names come from the
    column headed "Machine". Without that header, the first column is used. Blank and
    repeated names are skipped.
-3. **Label.** Pick a machine in the list, then click the dots at the ends of the track.
-   Click a dot again to remove that machine. A dot can hold several machines (a dark
-   number shows how many).
-   - **Dead end** (circle): the end of a leg.
-   - **Branch end** (square): where a leg leaves the main track.
-   - Track sections between two junctions cannot be labelled.
-   - The START end cannot hold machines, so it has no dot.
-4. **Details.** Click a dot, or a section of track, to see the ends of that branch in the
-   right-hand panel. Remove machines there with the x, or add them from the list.
-5. **Start point.** START is the green marker. To move it, select a dead end and press
-   "Make this the start point". Any machines on that end are removed, and the page says how many.
-   Left and right turns are measured walking away from START.
-6. **Export labels** downloads a JSON file with every branch, its ends and the machines on
+3. **Label.** Pick a machine in the list, then click a dot. Dots are dead ends (circles on
+   the track). Click a dot again to remove that machine. A dot can hold several machines
+   (a dark number shows how many). Junctions and track sections cannot hold machines.
+4. **Start point.** START is the green marker, and it cannot hold machines. To move it, press
+   **Move START**, then click a dead end. Any machines on that end are removed, and the page
+   says how many. Left and right turns are measured walking away from START.
+5. **Export labels** downloads a JSON file with every branch, its ends and the machines on
    each end. The format is a draft until the robot's input format is known.
 
-Press Escape to stop picking a machine.
+Press Escape to stop picking a machine or to cancel Move START.
 
 ## Where things are
 

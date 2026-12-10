@@ -10,9 +10,8 @@ How it works
                              groups the track into branches.
 
 A branch runs between two joints where the track ends or splits. Corners do not split
-a branch. A branch with a dead end at one side is a "leg". Labels can only go on the
-ends of a leg: the dead end, and the junction where the leg leaves the track.
-The start point cannot hold machines. Nothing can be labelled along a branch.
+a branch. Machines can only go on dead ends. Junctions and the start point cannot hold
+machines, and nothing can be labelled along a branch.
 
 The joint types and branches do not depend on the start point, so label keys and branch
 ids stay the same when the start moves. Only the turn letters change.
@@ -296,7 +295,6 @@ def schematic_from_lines(pieces, entry=None, tol=JOIN_TOL, straight_deg=STRAIGHT
     records = []
     for path in runs:
         a, b = path[0], path[-1]
-        is_leg = len(adj[a]) == 1 or len(adj[b]) == 1
         key = _branch_key(points[a], points[b])
 
         # Which end the track leaves from (the end closer to the start), if the walk enters here.
@@ -312,29 +310,19 @@ def schematic_from_lines(pieces, entry=None, tol=JOIN_TOL, straight_deg=STRAIGHT
         elif from_index is not None:
             turn_out = turn_when_leaving(b, path[-2])
 
-        # A leg has ends to label: its dead end and the junction where it leaves the track.
-        # The start point cannot hold machines, so it is left out.
+        # Only a dead end can hold machines. The start point is left out.
         spots = []
-        if is_leg:
-            for index, n in ((0, a), (len(path) - 1, b)):
-                if n == start:
-                    continue
+        for index, n in ((0, a), (len(path) - 1, b)):
+            if len(adj[n]) == 1 and n != start:
                 spots.append({
                     "id": None,
                     "key": f"{key}>{_point_key(points[n])}",
-                    "type": "dead_end" if len(adj[n]) == 1 else "branch_point",
+                    "type": "dead_end",
                     "x": points[n][0],
                     "y": points[n][1],
                     "point_index": index,
                 })
         labelable = bool(spots)
-        # Which end is the dead end, whether or not it is the start point (None if no dead end).
-        if len(adj[a]) == 1:
-            dead_end_index = 0
-        elif len(adj[b]) == 1:
-            dead_end_index = len(path) - 1
-        else:
-            dead_end_index = None
 
         length = sum(_dist(points[path[i]], points[path[i + 1]]) for i in range(len(path) - 1))
         sort_key = (min(points[a], points[b]), max(points[a], points[b]))
@@ -345,7 +333,6 @@ def schematic_from_lines(pieces, entry=None, tol=JOIN_TOL, straight_deg=STRAIGHT
             "points": [[points[n][0], points[n][1]] for n in path],
             "from_index": from_index,
             "turn_out": turn_out,
-            "dead_end_index": dead_end_index,
             "spots": spots,
         }))
 

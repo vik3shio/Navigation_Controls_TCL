@@ -65,7 +65,7 @@
         <div class="step-num">3</div>
         <div class="step-body">
           <h2>Label the track</h2>
-          <p class="step-status">Pick a machine on the left, then click the dots at the ends of the track. Click a dot again to remove that machine.</p>
+          <p class="step-status">Pick a machine on the left, then click a dot at a dead end (a circle on the track). Click the dot again to remove that machine.</p>
         </div>
       </div>
       </div>
@@ -90,13 +90,14 @@
       <section class="card track" aria-labelledby="track-title">
         <div class="card-head">
           <h2 id="track-title">Track</h2>
-          <ul class="legend">
-            <li><i class="lg lg-start"></i>Start</li>
-            <li><i class="lg lg-dead"></i>Dead end</li>
-            <li><i class="lg lg-branch"></i>Branch end</li>
-            <li><i class="lg lg-corner">L</i>Corner</li>
-            <li><i class="lg lg-tee">T</i>Junction</li>
-          </ul>
+          <div class="track-tools">
+            <ul class="legend">
+              <li><i class="lg lg-start"></i>Start</li>
+              <li><i class="lg lg-dead"></i>Dead end</li>
+              <li><i class="lg lg-corner">L</i>Corner</li>
+            </ul>
+            <button type="button" class="btn ghost small" id="move-start" aria-pressed="false" hidden>Move START</button>
+          </div>
         </div>
         <div class="canvas">
           <p id="drawing-empty" class="empty big">Load a drawing to begin.</p>
@@ -105,13 +106,6 @@
         </div>
       </section>
 
-      <aside class="card details" aria-labelledby="details-title">
-        <div class="card-head">
-          <h2 id="details-title">Branch ends</h2>
-        </div>
-        <p id="details-empty" class="empty">Click a dot or a section of track.</p>
-        <div id="details-body" hidden></div>
-      </aside>
     </div>
   </main>
 </body>

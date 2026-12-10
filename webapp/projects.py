@@ -5,9 +5,10 @@ its settings (layer and start point), the machine list and the labels.
 The folder name is a fingerprint of the drawing file, so uploading the same
 drawing again reopens its saved project.
 
-Labels are kept per label spot. A label spot is an end of a leg: a dead end, or the
-junction where the leg leaves the track. Each spot's key does not change when the
-start point moves, so labels survive that.
+Labels are kept per label spot. A label spot is a dead end. Each spot's key does not
+change when the start point moves, so labels survive that. Labels saved on a spot that
+no longer exists (for example a junction, from an older version) are removed on load,
+and the page says how many.
 """
 from __future__ import annotations
 
@@ -61,7 +62,11 @@ def open_drawing(dxf_bytes, filename, layer):
 def load_state(pid):
     folder = _folder(pid)
     data = _read(folder)
-    return _state(data, _build(folder, data))
+    schematic = _build(folder, data)
+    removed = _prune(data, _spot_keys(schematic))
+    if removed:
+        _write(folder, data)
+    return _state(data, schematic, _spot_notice(removed))
 
 
 def update(pid, changes):
@@ -199,6 +204,12 @@ def _layer_notice(count):
     if not count:
         return None
     return f"{count} machine(s) removed, because those track ends are not on this layer."
+
+
+def _spot_notice(count):
+    if not count:
+        return None
+    return f"{count} machine(s) removed, because those track ends can no longer hold machines."
 
 
 def _check_labels(raw, keys, machines):
